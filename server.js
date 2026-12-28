@@ -1,6 +1,10 @@
 import http from "node:http";
 import fs from "node:fs";
+import nodePath from "node:path";
 import { roster, attack, execute, plan } from "./engine.js";
+const rootDir = import.meta.dirname;
+const PORT = Number(process.env.PORT) || 4317;
+const HOST = process.env.HOST || "0.0.0.0";
 const files = {
   "/markdown.js":
     "node_modules/markdown-it/dist/browser/markdown-it.umd.min.js",
@@ -24,7 +28,7 @@ let active, controller;
 const history = [];
 http
   .createServer(async (req, res) => {
-    const path = req.url;
+    const path = new URL(req.url, "http://localhost").pathname;
     if (Object.hasOwn(files, path)) {
       res.setHeader(
         "Content-Type",
@@ -36,7 +40,8 @@ http
               ? "font/woff2"
               : "text/html; charset=utf-8",
       );
-      return fs.createReadStream(files[path]).pipe(res);
+      if (req.method === "HEAD") return res.end();
+      return fs.createReadStream(nodePath.join(rootDir, files[path])).pipe(res);
     }
     res.setHeader("Content-Type", "application/json");
     try {
@@ -87,4 +92,6 @@ http
       res.end(JSON.stringify({ error: e.message }));
     }
   })
-  .listen(4317, "127.0.0.1");
+  .listen(PORT, HOST, () => {
+    console.log(`Crew listening on http://${HOST}:${PORT}`);
+  });
