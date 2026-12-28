@@ -28,7 +28,17 @@ let active, controller;
 const history = [];
 http
   .createServer(async (req, res) => {
-    const path = new URL(req.url, "http://localhost").pathname;
+    const rawPath = new URL(req.url, "http://localhost").pathname;
+    const path = rawPath.length > 1 ? rawPath.replace(/\/+$/, "") : rawPath;
+    if (path === "/health" || path === "/healthz" || path === "/ping") {
+      res.setHeader("Content-Type", "application/json");
+      if (req.method === "HEAD") return res.end();
+      return res.end(JSON.stringify({ ok: true }));
+    }
+    if (path === "/favicon.ico") {
+      res.writeHead(204);
+      return res.end();
+    }
     if (Object.hasOwn(files, path)) {
       res.setHeader(
         "Content-Type",
@@ -41,7 +51,12 @@ http
               : "text/html; charset=utf-8",
       );
       if (req.method === "HEAD") return res.end();
-      return fs.createReadStream(nodePath.join(rootDir, files[path])).pipe(res);
+      const stream = fs.createReadStream(nodePath.join(rootDir, files[path]));
+      stream.on("error", () => {
+        if (!res.headersSent) res.writeHead(404);
+        res.end("Not found");
+      });
+      return stream.pipe(res);
     }
     res.setHeader("Content-Type", "application/json");
     try {
