@@ -50,7 +50,16 @@ export default async function handler(req, res) {
             : "text/html; charset=utf-8",
     );
     if (req.method === "HEAD") return res.end();
-    const stream = fs.createReadStream(nodePath.join(rootDir, files[path]));
+    const rel = files[path];
+    const target = [
+      nodePath.join(rootDir, rel),
+      nodePath.join(process.cwd(), rel),
+    ].find((p) => fs.existsSync(p));
+    if (!target) {
+      res.writeHead(404);
+      return res.end("Not found");
+    }
+    const stream = fs.createReadStream(target);
     stream.on("error", () => {
       if (!res.headersSent) res.writeHead(404);
       res.end("Not found");
