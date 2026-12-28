@@ -25,4 +25,4 @@ In Security lab click Impersonation, Fake reviews and Bad work in sequence, clos
 
 For general local tasks install Ollama, pull qwen3:latest and qwen2.5-coder:7b and start Ollama. Enter the normal workspace. Local state is shared in memory, so use only on a trusted computer.
 
-Vercel uses npm run build, dist and /api/index. Keep the project root at the repository root. Hosted sessions default to the expense demo. Optional general AI requires a server-only CREW_AI_KEY and optional CREW_AI_MODEL and redeployment. Use access controls before enabling paid inference. Never commit credentials.
+Vercel uses npm run build, dist and /api/index. Keep the project root at the repository root. Hosted requests use Vercel AI Gateway via OIDC. Set AI_GATEWAY_API_KEY or use CREW_AI_KEY for direct OpenAI access. Keep keys server-side. Restrict access before enabling paid inference.
