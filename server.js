@@ -27,7 +27,8 @@ const files = {
 let active, controller;
 const history = [];
 export default async function handler(req, res) {
-  const rawPath = new URL(req.url, "http://localhost").pathname;
+  const urlObj = new URL(req.url, "http://localhost");
+  const rawPath = urlObj.searchParams.get("__path") || urlObj.pathname;
   const path = rawPath.length > 1 ? rawPath.replace(/\/+$/, "") : rawPath;
   if (path === "/health" || path === "/healthz" || path === "/ping") {
     res.setHeader("Content-Type", "application/json");

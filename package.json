@@ -6,7 +6,8 @@
   "scripts": {
     "test": "node --test",
     "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "node --watch server.js",
+    "build": "cp node_modules/markdown-it/dist/browser/markdown-it.umd.min.js public/markdown.js && cp node_modules/lucide/dist/umd/lucide.min.js public/icons.js && cp node_modules/three/build/three.module.js public/three.js && cp node_modules/three/build/three.core.js public/three.core.js && cp node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2 public/font.woff2"
   },
   "keywords": [],
   "author": "",

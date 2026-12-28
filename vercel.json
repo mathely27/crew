@@ -2,24 +2,19 @@
   "version": 2,
   "functions": {
     "api/index.js": {
-      "includeFiles": "node_modules/{@fontsource-variable,lucide,markdown-it,three}/**"
+      "includeFiles": "{public/**,node_modules/{@fontsource-variable,lucide,markdown-it,three}/**}"
     }
   },
   "rewrites": [
     { "source": "/", "destination": "/welcome.html" },
     { "source": "/workspace", "destination": "/index.html" },
     { "source": "/workspace/", "destination": "/index.html" },
-    { "source": "/markdown.js", "destination": "/api/index.js" },
-    { "source": "/icons.js", "destination": "/api/index.js" },
-    { "source": "/three.js", "destination": "/api/index.js" },
-    { "source": "/three.core.js", "destination": "/api/index.js" },
-    { "source": "/font.woff2", "destination": "/api/index.js" },
-    { "source": "/state", "destination": "/api/index.js" },
-    { "source": "/start", "destination": "/api/index.js" },
-    { "source": "/stop", "destination": "/api/index.js" },
-    { "source": "/attack", "destination": "/api/index.js" },
-    { "source": "/health", "destination": "/api/index.js" },
-    { "source": "/healthz", "destination": "/api/index.js" },
-    { "source": "/ping", "destination": "/api/index.js" }
+    { "source": "/state", "destination": "/api/index.js?__path=/state" },
+    { "source": "/start", "destination": "/api/index.js?__path=/start" },
+    { "source": "/stop", "destination": "/api/index.js?__path=/stop" },
+    { "source": "/attack", "destination": "/api/index.js?__path=/attack" },
+    { "source": "/health", "destination": "/api/index.js?__path=/health" },
+    { "source": "/healthz", "destination": "/api/index.js?__path=/healthz" },
+    { "source": "/ping", "destination": "/api/index.js?__path=/ping" }
   ]
 }
