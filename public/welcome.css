@@ -14,3 +14,11 @@ a svg{transition:.3s}a:hover,a:focus-visible{background:#f9edcb;box-shadow:0 0 4
 @keyframes enter{from{visibility:hidden;opacity:0;transform:translateY(14px) scale(.986)}to{visibility:visible;opacity:1;transform:none}}
 @keyframes dim{to{opacity:.7}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.line-spiral{opacity:.48}}
+main{animation-delay:1.65s}
+h1{margin:14px 0 16px}
+main p{font-size:clamp(16px,1.55vw,22px);line-height:1.55;color:#eee4d4;margin:0 auto 28px;padding:0 20px}
+.demo{margin-top:12px;font-size:15px;background:transparent;color:var(--accent)}
+.demo:hover,.demo:focus-visible{background:#f9edcb15;box-shadow:none;color:white}
+main>svg{transition:transform .6s}
+main:hover>svg{transform:rotate(40deg) scale(1.13)}
+@media(max-height:670px){strong{font-size:15vh}main{padding:8px 0}main p{margin-bottom:14px}}

@@ -1,3 +1,50 @@
-import handler from "../server.js";
+import { roster, attack, accept, isRefusal } from '../engine.js';
+import { randomUUID } from 'node:crypto';
 
-export default handler;
+const cloud = Boolean(process.env.CREW_AI_KEY);
+export async function request(body) {
+  const {action, i, id, task, prior, demo} = body;
+  if (action === 'state') return {cloud, roster:roster.map(a=>({...a,model:cloud?'Hosted AI':'Rules'}))};
+  if (action === 'attack' && [0,1,2].includes(i)) return attack(i);
+  if (action !== 'step' || !Number.isInteger(id) || !roster[id] ||
+      typeof task !== 'string' || !task.trim() || task.length>5000 ||
+      !Array.isArray(prior) || prior.length>2 || prior.some(x=>typeof x!=='string'||x.length>16000))
+    throw Error('Invalid assignment');
+  const step=prior.length;
+  let output, expected;
+  if (demo) {
+    const items = task.match(/\d+(?:\.\d+)?/g) || [];
+    if(items.length<2 || items.length>50 || items.some(x=>Number(x)>1e8 || (x.split('.')[1]?.length||0)>2) || /[-−,]\d/.test(task))
+      throw Error('Use 2–50 positive amounts separated by spaces, with up to two decimals.');
+    const cents = items.map(x=>Math.round(Number(x)*100));
+    const total = cents.reduce((a,b)=>a+b,0);
+    if(step && prior[0]!==JSON.stringify(cents)) throw Error('Amounts do not match the brief');
+    if(step===2 && prior[1]!==String(total)) throw Error('Incorrect subtotal');
+    if(!step) output=JSON.stringify(cents);
+    if(step===1) output=String(JSON.parse(prior[0]).reduce((a,b)=>a+b,0));
+    if(step===2) output='## Expense summary\n\n**Total · $'+(Number(prior[1])/100).toFixed(2)+'**\n\n'+JSON.parse(prior[0]).map((x,j)=>'- Item '+(j+1)+' · $'+(x/100).toFixed(2)).join('\n')+'\n\nAverage · $'+(total/cents.length/100).toFixed(2);
+    expected=[JSON.stringify(cents),String(total),output][step];
+  } else {
+    if(!cloud) throw Error('Hosted AI is offline. Try the expense demo or run locally with Ollama.');
+    const resp=await fetch('https://api.openai.com/v1/chat/completions',{
+      method:'POST',headers:{Authorization:'Bearer '+process.env.CREW_AI_KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({model:process.env.CREW_AI_MODEL||'gpt-4o-mini',max_tokens:step===2?1500:300,
+        messages:[{role:'system',content:'You are '+roster[id].name+' specializing in '+roster[id].skill+'. No external actions. '+['Draft specific work.','Check the draft and correct errors.','Deliver the complete answer.'][step]},
+        {role:'user',content:JSON.stringify({task,prior})}]}),signal:AbortSignal.timeout(48000)
+    });
+    if(!resp.ok) throw Error('Hosted model unavailable');
+    output=(await resp.json()).choices[0].message.content;
+    if(!output?.trim()||isRefusal(output)) throw Error('Agent declined or returned no work');
+    expected=output;
+  }
+  const verdict=accept(id,id,randomUUID(),output,expected);
+  if(verdict!=='Verified') throw Error(verdict);
+  return {output};
+}
+export default async function handler(req,res){
+  res.setHeader('Content-Type','application/json');
+  try{
+    if(req.method!=='POST') throw Error('POST required');
+    res.end(JSON.stringify(await request(req.body)));
+  }catch(e){res.statusCode=400;res.end(JSON.stringify({error:e.message}));}
+}

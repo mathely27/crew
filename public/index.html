@@ -28,7 +28,7 @@
             <div class="status">
               <b></b><span id="step-count">Selecting agents</span>
             </div>
-            <button id="cancel">Stop task</button>
+            <button id="skip" hidden>Skip agent</button><button id="cancel">Stop task</button>
           </footer>
           <div id="handoff" role="status" aria-atomic="true">
             <h2 id="phase"></h2>
@@ -63,6 +63,7 @@
               </button>
             </footer>
           </form>
+          <a class="sample" href="/workspace?demo=1">Try the 3-agent expense demo ↗</a>
         </article>
       </div>
       <div id="progress"></div>

@@ -64,7 +64,7 @@ function updateTrust(agent, verdict) {
     verdict === "Verified" ? 1 : verdict === "Incorrect result" ? -10 : 0;
   agent.score = Math.max(0, Math.min(100, agent.score + delta));
 }
-function accept(id, signer, job, result, expected) {
+export function accept(id, signer, job, result, expected) {
   const bytes = Buffer.from(JSON.stringify([job, id, result]));
   const signature = sign(null, bytes, keys[signer].privateKey);
   if (!verify(null, bytes, keys[id].publicKey, signature))
@@ -189,6 +189,16 @@ function incomplete(run, entry, reason) {
   run.phase = reason;
   for (const l of run.log) if (l.status === "Queued") l.status = "Cancelled";
 }
+const workers=new WeakMap();
+export function skip(run,id){
+  const current=workers.get(run);
+  if(!current || current.agent!==id || current.signal.aborted) throw Error("Agent already finished");
+  const next=roster.filter(a=>a.score>=60 && !run.log.some(l=>l.id===a.id) && !run.skipped?.includes(a.id)).sort((a,b)=>b.score-a.score)[0];
+  if(!next) throw Error("No unused specialists left");
+  (run.skipped??=[]).push(id);
+  current.next=next;
+  current.abort();
+}
 export async function execute(run, signal, ask = chat) {
   const eligible = roster.filter((a) => a.score >= 60);
   if (eligible.length < 3) throw Error("Not enough trusted agents.");
@@ -255,7 +265,8 @@ export async function execute(run, signal, ask = chat) {
     }
   }
   if (run.log.length !== 3) throw Error("Incomplete team. Retry the task.");
-  for (const [i, l] of run.log.entries()) {
+  for (let i=0;i<run.log.length;i++) {
+    const l=run.log[i];
     signal.throwIfAborted();
     const a = roster[l.id],
       final = i === 2;
@@ -280,20 +291,35 @@ export async function execute(run, signal, ask = chat) {
         .slice(0, i)
         .map((x) => x.name + ": " + x.output)
         .join("\n");
-    const result = await ask(
+    const worker = new AbortController();
+    worker.agent=a.id;
+    workers.set(run,worker);
+    let result;
+    try {
+      result = await ask(
       website && final
         ? "You implement static website prototypes. Return a complete single HTML document including embedded CSS, viewport metadata, real sample copy and original inline SVG illustrations. No external files, placeholders, scripts, links to external services or data collection. Use the design notes as suggestions. Start with <!doctype html> and finish with </html>. Keep under 1600 tokens."
         : system,
       prompt,
-      signal,
+      AbortSignal.any([worker.signal,signal]),
       undefined,
       final ? 2400 : 400,
       (t) => {
-        if (!signal.aborted) l.output = t;
+        if (!signal.aborted && !worker.signal.aborted) l.output = t;
       },
       a.model,
     );
     signal.throwIfAborted();
+    } catch(error) {
+      if(!worker.next) throw error;
+    } finally {workers.delete(run)}
+    signal.throwIfAborted();
+    if(worker.next){
+      const {id,name,model,skill}=worker.next;
+      Object.assign(l,{id,name,model,output:"",reason:l.name+" skipped by you → "+skill});
+      i--;
+      continue;
+    }
     l.output = result;
     if (isRefusal(result))
       return incomplete(run, l, a.name + " declined the request");
@@ -306,7 +332,7 @@ export async function execute(run, signal, ask = chat) {
         !/<body\b[^>]*>[\s\S]*\S[\s\S]*<\/body>/i.test(html) ||
         !/<style\b/i.test(html)
       )
-        return incomplete(run, l, "The website code is incomplete");
+        { updateTrust(a,"Incorrect result"); return incomplete(run, l, "The website code is incomplete"); }
       run.html = html;
     }
     if (

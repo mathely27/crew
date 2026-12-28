@@ -1,11 +1,13 @@
 import http from "node:http";
 import fs from "node:fs";
 import nodePath from "node:path";
-import { roster, attack, execute, plan } from "./engine.js";
+import {request} from "./api/index.js";
+import { skip, roster, attack, execute, plan } from "./engine.js";
 const rootDir = import.meta.dirname;
 const PORT = Number(process.env.PORT) || 4317;
 const HOST = process.env.HOST || "0.0.0.0";
 const files = {
+  "/team.js":"public/team.js",
   "/markdown.js":
     "node_modules/markdown-it/dist/browser/markdown-it.umd.min.js",
   "/agents.js": "public/agents.js",
@@ -88,7 +90,11 @@ export default async function handler(req, res) {
     }
     const { task, i, id } = body;
       let report;
-      if (path === "/start") {
+      if(path==="/api/index") return res.end(JSON.stringify(await request(body)));
+      if(path==="/skip"){
+        if(!active||active.job!==id) throw Error("Task already closed");
+        skip(active,body.agent);
+      } else if (path === "/start") {
         if (active) throw Error("A mission is running");
         active = plan(task);
         const run = active;

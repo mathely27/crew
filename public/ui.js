@@ -91,7 +91,7 @@ function showAnswer(run) {
       "<summary>" +
       esc(entry.name + " → " + (recipients || "You")) +
       "</summary><p>" +
-      esc(entry.assignment) +
+      esc(entry.assignment+" · "+entry.reason) +
       "</p>";
     part.append(rich(entry.output));
     trail.append(part);
@@ -132,7 +132,15 @@ function modal(title, html) {
 }
 const close = () => $("dialog").close();
 $("#close").onclick = close;
+const demo = new URLSearchParams(location.search).has("demo");
+const hosted = document.documentElement.hasAttribute("data-hosted");
+let team;
 async function api(path, payload = {}) {
+  if(hosted || demo){
+    team ??= await (await import("./team.js")).createTeam();
+    state=await team(path,{...payload,demo});
+    return state;
+  }
   const r = await fetch("/" + path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -311,7 +319,7 @@ function render() {
           attacks[i],
           "<p>" +
             descriptions[i] +
-            "</p><h3>Blocked · " +
+            "</p><h3>" + (report.verdict.includes("Verified")?"Accepted":"Blocked")+" · " +
             report.verdict +
             "</h3><p>Sandbox attacker trust · " +
             report.change +
@@ -362,7 +370,7 @@ function liveView(r) {
     $("#route").replaceChildren();
     $("#queue").replaceChildren();
     if (!running) return;
-    $("#brief").textContent = r.task;
+    $("#brief").textContent = (r.skipped?.length?"Skipped "+r.skipped.map(id=>state.roster[id].name).join(", ")+" · ":"")+r.task;
     $("#step-count").textContent = worker
       ? "Step " + (from.length + 1) + " of " + r.log.length
       : "Selecting agents";
@@ -388,6 +396,9 @@ function liveView(r) {
     $("#source").textContent = worker
       ? worker.name + " · " + worker.model
       : "Planner · " + r.model;
+    $("#skip").hidden=!worker;
+    $("#skip").onclick=()=>run("skip",{id:r.job,agent:worker.id});
+    $("#skip").textContent=worker?"Skip "+worker.name:"Skip";
     $("#cancel").onclick = () => run("stop", { id: r.job });
     const paths = from.length ? from : [{ name: "You", output: r.task }];
     for (const x of paths) {
@@ -550,6 +561,18 @@ addEventListener("scroll", () =>
   document.body.style.setProperty("--scroll", Math.min(1, scrollY / 300)),
 );
 await run("state");
+if(hosted || demo){
+  const rules=demo||!state?.cloud;
+  $("article .status").textContent=rules?"6 agents · Rule-based demo":"6 agents · Hosted AI";
+  $("form small").textContent="Test data only";
+  if(rules){
+    $("article h1").innerHTML="One bill.<br>Three <em>agents.</em>";
+    $("article p").textContent="Enter dollar amounts separated by spaces. Watch three agents extract the amounts, check the total and write your report.";
+    $("textarea").value="20 30 12.50";
+    $(".sample").hidden=true;
+  }
+  if(demo && state) await run("start",{task:$("textarea").value});
+}
 import("./scene.js").catch(() => {
   $("#stage").innerHTML = "<p>Enable WebGL to see the network.</p>";
 });
