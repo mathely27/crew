@@ -26,51 +26,57 @@ const files = {
 };
 let active, controller;
 const history = [];
-http
-  .createServer(async (req, res) => {
-    const rawPath = new URL(req.url, "http://localhost").pathname;
-    const path = rawPath.length > 1 ? rawPath.replace(/\/+$/, "") : rawPath;
-    if (path === "/health" || path === "/healthz" || path === "/ping") {
-      res.setHeader("Content-Type", "application/json");
-      if (req.method === "HEAD") return res.end();
-      return res.end(JSON.stringify({ ok: true }));
-    }
-    if (path === "/favicon.ico") {
-      res.writeHead(204);
-      return res.end();
-    }
-    if (Object.hasOwn(files, path)) {
-      res.setHeader(
-        "Content-Type",
-        path.endsWith("js")
-          ? "text/javascript"
-          : path.endsWith("css")
-            ? "text/css"
-            : path.endsWith("woff2")
-              ? "font/woff2"
-              : "text/html; charset=utf-8",
-      );
-      if (req.method === "HEAD") return res.end();
-      const stream = fs.createReadStream(nodePath.join(rootDir, files[path]));
-      stream.on("error", () => {
-        if (!res.headersSent) res.writeHead(404);
-        res.end("Not found");
-      });
-      return stream.pipe(res);
-    }
+export default async function handler(req, res) {
+  const rawPath = new URL(req.url, "http://localhost").pathname;
+  const path = rawPath.length > 1 ? rawPath.replace(/\/+$/, "") : rawPath;
+  if (path === "/health" || path === "/healthz" || path === "/ping") {
     res.setHeader("Content-Type", "application/json");
-    try {
-      if (
-        req.method !== "POST" ||
-        req.headers["content-type"] !== "application/json"
-      )
-        throw Error("Unknown route");
+    if (req.method === "HEAD") return res.end();
+    return res.end(JSON.stringify({ ok: true }));
+  }
+  if (path === "/favicon.ico") {
+    res.writeHead(204);
+    return res.end();
+  }
+  if (Object.hasOwn(files, path)) {
+    res.setHeader(
+      "Content-Type",
+      path.endsWith("js")
+        ? "text/javascript"
+        : path.endsWith("css")
+          ? "text/css"
+          : path.endsWith("woff2")
+            ? "font/woff2"
+            : "text/html; charset=utf-8",
+    );
+    if (req.method === "HEAD") return res.end();
+    const stream = fs.createReadStream(nodePath.join(rootDir, files[path]));
+    stream.on("error", () => {
+      if (!res.headersSent) res.writeHead(404);
+      res.end("Not found");
+    });
+    return stream.pipe(res);
+  }
+  res.setHeader("Content-Type", "application/json");
+  try {
+    if (
+      req.method !== "POST" ||
+      !req.headers["content-type"]?.includes("application/json")
+    )
+      throw Error("Unknown route");
+    let body;
+    if (req.body !== undefined) {
+      body =
+        typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body;
+    } else {
       let data = "";
       for await (const chunk of req) {
         data += chunk;
         if (data.length > 30000) throw Error("Task too long");
       }
-      const { task, i, id } = JSON.parse(data);
+      body = JSON.parse(data || "{}");
+    }
+    const { task, i, id } = body;
       let report;
       if (path === "/start") {
         if (active) throw Error("A mission is running");
@@ -102,11 +108,14 @@ http
         active = null;
       } else if (path !== "/state") throw Error("Unknown route");
       res.end(JSON.stringify({ roster, history, active, report }));
-    } catch (e) {
-      res.writeHead(400);
-      res.end(JSON.stringify({ error: e.message }));
-    }
-  })
-  .listen(PORT, HOST, () => {
+  } catch (e) {
+    res.writeHead(400);
+    res.end(JSON.stringify({ error: e.message }));
+  }
+}
+
+if (!process.env.VERCEL) {
+  http.createServer(handler).listen(PORT, HOST, () => {
     console.log(`Crew listening on http://${HOST}:${PORT}`);
   });
+}
