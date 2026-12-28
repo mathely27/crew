@@ -51,7 +51,7 @@ export async function createTeam(){
     if(action==='attack') return {...state,report:await call({action,i:payload.i})};
     if(action==='start'){
       if(state.active) throw Error('Task in progress');
-      const run={job:crypto.randomUUID(),task:payload.task,demo:payload.demo||!cloud,status:'Running',log:[],skipped:[]};
+      const run={job:crypto.randomUUID(),task:payload.task,demo:Boolean(payload.demo),status:'Running',log:[],skipped:[]};
       for(let i=0;i<3;i++) run.log.push(choose(run,i));
       state.active=run;
       state.history.unshift(run);

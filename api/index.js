@@ -1,10 +1,13 @@
+import {getVercelOidcToken} from '@vercel/oidc';
 import { roster, attack, accept, isRefusal } from '../engine.js';
 import { randomUUID } from 'node:crypto';
 
-const cloud = Boolean(process.env.CREW_AI_KEY);
+const direct=Boolean(process.env.CREW_AI_KEY);
+const cloud=Boolean(direct || process.env.AI_GATEWAY_API_KEY || process.env.VERCEL);
+const model=process.env.CREW_AI_MODEL || (direct?'gpt-4o-mini':'google/gemini-2.5-flash-lite');
 export async function request(body) {
   const {action, i, id, task, prior, demo} = body;
-  if (action === 'state') return {cloud, roster:roster.map(a=>({...a,model:cloud?'Hosted AI':'Rules'}))};
+  if (action === 'state') return {cloud, roster:roster.map(a=>({...a,model:cloud?model:'Rules'}))};
   if (action === 'attack' && [0,1,2].includes(i)) return attack(i);
   if (action !== 'step' || !Number.isInteger(id) || !roster[id] ||
       typeof task !== 'string' || !task.trim() || task.length>5000 ||
@@ -26,13 +29,14 @@ export async function request(body) {
     expected=[JSON.stringify(cents),String(total),output][step];
   } else {
     if(!cloud) throw Error('Hosted AI is offline. Try the expense demo or run locally with Ollama.');
-    const resp=await fetch('https://api.openai.com/v1/chat/completions',{
-      method:'POST',headers:{Authorization:'Bearer '+process.env.CREW_AI_KEY,'Content-Type':'application/json'},
-      body:JSON.stringify({model:process.env.CREW_AI_MODEL||'gpt-4o-mini',max_tokens:step===2?1500:300,
+    const key=process.env.CREW_AI_KEY || process.env.AI_GATEWAY_API_KEY || await getVercelOidcToken();
+    const resp=await fetch(direct?'https://api.openai.com/v1/chat/completions':'https://ai-gateway.vercel.sh/v1/chat/completions',{
+      method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
+      body:JSON.stringify({model,max_tokens:step===2?1500:300,
         messages:[{role:'system',content:'You are '+roster[id].name+' specializing in '+roster[id].skill+'. No external actions. '+['Draft specific work.','Check the draft and correct errors.','Deliver the complete answer.'][step]},
         {role:'user',content:JSON.stringify({task,prior})}]}),signal:AbortSignal.timeout(48000)
     });
-    if(!resp.ok) throw Error('Hosted model unavailable');
+    if(!resp.ok) throw Error('AI service returned '+resp.status+'. '+(resp.status===402?'Check Vercel AI Gateway credits.':resp.status===429?'Please retry shortly.':'Check model access in Vercel.'));
     output=(await resp.json()).choices[0].message.content;
     if(!output?.trim()||isRefusal(output)) throw Error('Agent declined or returned no work');
     expected=output;

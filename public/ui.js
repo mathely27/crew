@@ -561,8 +561,9 @@ addEventListener("scroll", () =>
   document.body.style.setProperty("--scroll", Math.min(1, scrollY / 300)),
 );
 await run("state");
+if(location.search.includes("example=1")) $("textarea").value="Name a night café for students and write a two-line opening invitation."; 
 if(hosted || demo){
-  const rules=demo||!state?.cloud;
+  const rules=demo;
   $("article .status").textContent=rules?"6 agents · Rule-based demo":"6 agents · Hosted AI";
   $("form small").textContent="Test data only";
   if(rules){
