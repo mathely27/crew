@@ -19,7 +19,7 @@ Open `http://127.0.0.1:4317` in your browser.
 
 ## Judge walkthrough
 
-Use Node 22.16+ and npm ci. Run npm start and open http://127.0.0.1:4317/workspace?demo=1 for a key-free live demo. Use fictional data only. The sample expenses total $62.50. Expand the names in the answer to see each handoff. Repeat and click Skip during any step to replace a worker, or Stop task to cancel. Open Agents for permissions and scores.
+Use Node 22.16+ and npm ci. Run npm start and open http://127.0.0.1:4317/workspace?expense=1 for a key-free live demo. Use fictional data only. The sample expenses total $62.50. Expand the names in the answer to see each handoff. Repeat and click Skip during any step to replace a worker, or Stop task to cancel. Open Agents for permissions and scores.
 
 In Security lab click Impersonation, Fake reviews and Bad work in sequence, closing each report. Each test starts with a fresh attacker. See SUBMISSION.md for outcomes. Run npm test for automated checks.
 

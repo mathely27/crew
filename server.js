@@ -8,6 +8,7 @@ const PORT = Number(process.env.PORT) || 4317;
 const HOST = process.env.HOST || "0.0.0.0";
 const files = {
   "/team.js":"public/team.js",
+  "/inference.js":"public/inference.js",
   "/markdown.js":
     "node_modules/markdown-it/dist/browser/markdown-it.umd.min.js",
   "/agents.js": "public/agents.js",

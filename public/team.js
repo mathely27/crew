@@ -9,7 +9,37 @@ async function call(body,signal){
 export async function createTeam(){
   const {roster,cloud}=await call({action:'state'});
   const state={roster,cloud,history:[],active:null};
-  let controller;
+  let controller, browser, fallback=false;
+  function infer(data,signal){
+    return new Promise((resolve,reject)=>{
+      browser??=new Worker('/inference.js',{type:'module'});
+      const abort=()=>{browser.terminate();browser=null;reject(signal.reason)};
+      signal.addEventListener('abort',abort,{once:true});
+      browser.onerror=()=>{signal.removeEventListener('abort',abort);browser.terminate();browser=null;reject(Error('Browser AI unavailable. Check network access.'))};
+      browser.onmessage=({data:msg})=>{
+        if(msg.progress!==undefined){data.entry.output=msg.progress;return}
+        signal.removeEventListener('abort',abort);
+        if(msg.error) reject(Error(msg.error));
+        else resolve(msg);
+      };
+      browser.postMessage(data);
+    });
+  }
+  async function generate(run,index,entry,signal){
+    const prior=run.log.slice(0,index).map(l=>l.output);
+    if(!fallback || run.demo){
+      try{return await call({action:'step',id:entry.id,task:run.task,demo:run.demo,prior},signal)}
+      catch(e){
+        if(run.demo||signal.aborted||!/AI service|AI Gateway|Hosted AI|OIDC/i.test(e.message)) throw e;
+        fallback=true;
+        document.querySelector('article .status').textContent='6 agents · Browser AI';
+        roster.forEach(a=>a.model='Qwen 2.5 · Browser');
+      }
+    }
+    entry.model='Qwen 2.5 · Browser';
+    entry.output='Loading browser AI · first download about 512 MB';
+    return infer({task:run.task,prior,entry},signal);
+  }
   function choose(run,index){
     const demo=run.demo;
     const match=/code|python|javascript|website/i.test(run.task)?1:/design|brand|visual/i.test(run.task)?4:/data|average|number|statistics/i.test(run.task)?3:0;
@@ -30,7 +60,7 @@ export async function createTeam(){
     try{
       if(run.demo) await new Promise(resolve=>setTimeout(resolve,2600));
       signal.throwIfAborted();
-      const {output}=await call({action:'step',id:entry.id,task:run.task,demo:run.demo,prior:run.log.slice(0,index).map(l=>l.output)},signal);
+      const {output}=await generate(run,index,entry,signal);
       signal.throwIfAborted();
       entry.output=output;
       entry.status='Done';

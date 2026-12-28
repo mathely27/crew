@@ -132,7 +132,7 @@ function modal(title, html) {
 }
 const close = () => $("dialog").close();
 $("#close").onclick = close;
-const demo = new URLSearchParams(location.search).has("demo");
+const demo = new URLSearchParams(location.search).has("expense");
 const hosted = document.documentElement.hasAttribute("data-hosted");
 let team;
 async function api(path, payload = {}) {
@@ -425,6 +425,7 @@ function liveView(r) {
     }
   }
   if (!running) return;
+  if(worker) $("#source").textContent=worker.name+" · "+worker.model;
   const draft = $("#draft");
   const message =
     worker?.output ||
@@ -564,8 +565,8 @@ await run("state");
 if(location.search.includes("example=1")) $("textarea").value="Name a night café for students and write a two-line opening invitation."; 
 if(hosted || demo){
   const rules=demo;
-  $("article .status").textContent=rules?"6 agents · Rule-based demo":"6 agents · Hosted AI";
-  $("form small").textContent="Test data only";
+  $("article .status").textContent=rules?"6 agents · Rule-based demo":"6 agents · AI workspace";
+  $("form small").textContent=rules?"Test data only":"Browser fallback · 512 MB first run";
   if(rules){
     $("article h1").innerHTML="One bill.<br>Three <em>agents.</em>";
     $("article p").textContent="Enter dollar amounts separated by spaces. Watch three agents extract the amounts, check the total and write your report.";
