@@ -1,0 +1,16 @@
+@font-face{font-family:Manrope;src:url(/font.woff2)}
+:root{--accent:#f3d890;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:grid;place-items:center;color:#fff8f5;background:radial-gradient(ellipse at center,#29251f,#090909 70%);font-family:Manrope,sans-serif}
+.line-spiral,.line-spiral canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.line-spiral{animation:dim 1.2s 1.85s ease-in-out both}
+main{position:relative;width:100%;padding:32px 0;text-align:center;animation:enter .9s 2.5s cubic-bezier(.2,.75,.2,1) both}
+main:before{content:"";position:absolute;inset:-20% 0;z-index:-1;background:radial-gradient(ellipse closest-side,#101010 32%,#100f0de6 63%,transparent)}
+main>svg{color:var(--accent);filter:drop-shadow(0 0 24px #fff0d999)}
+h1{font-size:clamp(20px,2.5vw,36px);font-weight:500;letter-spacing:-.035em;margin:20px 0 42px}
+strong{display:block;font-size:clamp(45px,14vw,174px);line-height:1.12;letter-spacing:-.075em;padding-right:.07em;background:linear-gradient(115deg,#fff 25%,#fff6f2 46%,#ebd3a8 74%);background-clip:text;color:transparent}
+a{display:inline-flex;align-items:center;gap:24px;border-radius:99px;background:#fff6ef;color:#1b1915;padding:16px 25px;text-decoration:none;font-weight:800;font-size:17px;transition:.3s}
+a svg{transition:.3s}a:hover,a:focus-visible{background:#f9edcb;box-shadow:0 0 44px #ebd3a870;transform:translateY(-4px)}a:hover svg{transform:translateX(5px)}
+@keyframes enter{from{visibility:hidden;opacity:0;transform:translateY(14px) scale(.986)}to{visibility:visible;opacity:1;transform:none}}
+@keyframes dim{to{opacity:.7}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.line-spiral{opacity:.48}}

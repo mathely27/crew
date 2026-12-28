@@ -1,0 +1,90 @@
+import http from "node:http";
+import fs from "node:fs";
+import { roster, attack, execute, plan } from "./engine.js";
+const files = {
+  "/markdown.js":
+    "node_modules/markdown-it/dist/browser/markdown-it.umd.min.js",
+  "/agents.js": "public/agents.js",
+  "/": "public/welcome.html",
+  "/welcome.js":"public/welcome.js",
+  "/welcome.css":"public/welcome.css",
+  "/workspace":"public/index.html",
+  "/crystal.js":"public/crystal.js",
+  "/ogl.js":"public/ogl.js",
+  "/style.css": "public/style.css",
+  "/ui.js": "public/ui.js",
+  "/scene.js": "public/scene.js",
+  "/three.js": "node_modules/three/build/three.module.js",
+  "/three.core.js": "node_modules/three/build/three.core.js",
+  "/icons.js": "node_modules/lucide/dist/umd/lucide.min.js",
+  "/font.woff2":
+    "node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2",
+};
+let active, controller;
+const history = [];
+http
+  .createServer(async (req, res) => {
+    const path = req.url;
+    if (Object.hasOwn(files, path)) {
+      res.setHeader(
+        "Content-Type",
+        path.endsWith("js")
+          ? "text/javascript"
+          : path.endsWith("css")
+            ? "text/css"
+            : path.endsWith("woff2")
+              ? "font/woff2"
+              : "text/html; charset=utf-8",
+      );
+      return fs.createReadStream(files[path]).pipe(res);
+    }
+    res.setHeader("Content-Type", "application/json");
+    try {
+      if (
+        req.method !== "POST" ||
+        req.headers["content-type"] !== "application/json"
+      )
+        throw Error("Unknown route");
+      let data = "";
+      for await (const chunk of req) {
+        data += chunk;
+        if (data.length > 30000) throw Error("Task too long");
+      }
+      const { task, i, id } = JSON.parse(data);
+      let report;
+      if (path === "/start") {
+        if (active) throw Error("A mission is running");
+        active = plan(task);
+        const run = active;
+        history.unshift(run);
+        history.splice(30);
+        controller = new AbortController();
+        execute(run, controller.signal)
+          .catch((e) => {
+            if (run.status === "Stopped") return;
+            run.status = "Failed";
+            run.phase =
+              e.message === "fetch failed"
+                ? "Start Ollama locally, then retry."
+                : e.message;
+          })
+          .finally(() => {
+            if (active === run) active = null;
+          });
+      } else if (path === "/attack") report = attack(i);
+      else if (path === "/stop") {
+        if (!active || active.job !== id) throw Error("Task already closed");
+        active.status = "Stopped";
+        active.phase = "Stopped by you";
+        for (const l of active.log)
+          if (l.status !== "Done") l.status = "Cancelled";
+        controller.abort();
+        active = null;
+      } else if (path !== "/state") throw Error("Unknown route");
+      res.end(JSON.stringify({ roster, history, active, report }));
+    } catch (e) {
+      res.writeHead(400);
+      res.end(JSON.stringify({ error: e.message }));
+    }
+  })
+  .listen(4317, "127.0.0.1");

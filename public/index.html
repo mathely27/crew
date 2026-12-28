@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Crew · Agent workspace</title
+  ><link rel="stylesheet" href="/style.css" />
+  <header>
+    <nav>
+      <strong
+        ><svg viewBox="0 0 48 48" width="36" height="36" fill="none" aria-hidden="true">
+      <g transform="rotate(-40 24 24)" stroke-width="5" stroke-linecap="round">
+        <path stroke="#f3d890" d="M21 15H14a9 9 0 0 0 0 18h7"/>
+        <path stroke="#fff4d8" d="M27 15h7a9 9 0 0 1 0 18h-7"/>
+        <path stroke="#f3d890" d="M16 24h16"/>
+      </g>
+    </svg>Crew</strong
+      >
+      <section id="tabs"></section>
+    </nav>
+  </header>
+  <main>
+    <div id="home">
+      <div class="hero">
+        <div id="stage"></div>
+        <div id="live" hidden>
+          <footer>
+            <div class="status">
+              <b></b><span id="step-count">Selecting agents</span>
+            </div>
+            <button id="cancel">Stop task</button>
+          </footer>
+          <div id="handoff" role="status" aria-atomic="true">
+            <h2 id="phase"></h2>
+            <p id="assignment"></p>
+          </div>
+          <p id="brief"></p>
+          <div id="route"></div>
+          <div id="stream">
+            <small id="source"></small>
+            <div id="draft" class="prose"></div>
+          </div>
+          <div id="queue"></div>
+        </div>
+        <article>
+          <div class="status"><b></b> 6 agents · 2 local models</div>
+          <h1>One task.<br />Three <em>AI agents.</em></h1>
+          <p>
+            Describe your task. Three of the six agents will team up to draft,
+            review and finish it.
+          </p>
+          <form>
+            <textarea
+              required
+              maxlength="5000"
+              aria-label="Your task"
+              placeholder="What would you like the team to do?"
+            ></textarea>
+            <footer>
+              <small><i data-lucide="lock-keyhole"></i> Runs on this Mac</small>
+              <button class="primary" id="launch">
+                Run task <i data-lucide="arrow-up-right"></i>
+              </button>
+            </footer>
+          </form>
+        </article>
+      </div>
+      <div id="progress"></div>
+    </div>
+    <div id="content"></div>
+  </main>
+  <canvas id="landscape" aria-hidden="true"></canvas>
+  <dialog>
+    <button id="close" aria-label="Close">✕</button>
+    <div id="body"></div>
+  </dialog>
+  <aside></aside>
+  <script src="/markdown.js"></script>
+  <script src="/icons.js"></script>
+  <script type="module" src="/ui.js"></script>
+</html>
